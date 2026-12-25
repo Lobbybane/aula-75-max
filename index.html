@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('f75max.colorScheme') ?? 'light dark'; } catch {}</script>
+  <title>F75 Max Configurator</title>
+  <link rel="stylesheet" href="style.css?v=2026.12.25-1">
+  <script type="module" src="js/app.js?v=2026.12.25-1"></script>
+</head>
+<body>
+  <header class="bar">
+    <a href="#/" class="brand">
+      <span class="brand-name">F75 Max</span>
+      <span class="brand-sub">Configurator</span>
+    </a>
+    <div class="bar-right">
+      <span id="status" class="chip" data-state="idle"><span class="dot" aria-hidden="true"></span><span id="status-text">Not connected</span></span>
+      <button type="button" id="btn-connect" class="primary">Connect</button>
+      <button type="button" id="btn-theme" class="theme-toggle" title="Switch between light and dark"><span class="to-light">Light mode</span><span class="to-dark">Dark mode</span></button>
+      <a href="#/details" id="link-details" class="quiet-link">Technical details</a>
+    </div>
+  </header>
+
+  <div id="unsupported" class="notice bad" hidden></div>
+
+  <!-- ================================================================== home -->
+  <main id="view-home">
+    <section class="stage" aria-labelledby="stage-title">
+      <h1 id="stage-title" class="visually-hidden">Your keyboard</h1>
+      <div id="kb-main" class="stage-kb"></div>
+      <p id="stage-caption" class="caption">Plug in your keyboard with a USB cable, then click <strong>Connect</strong>.</p>
+      <div id="stage-actions" class="stage-actions">
+        <button type="button" id="btn-connect-stage" class="primary big">Connect keyboard</button>
+        <button type="button" id="btn-refresh" class="ghost" hidden>Read again</button>
+        <button type="button" id="btn-home-play" class="ghost" hidden>Pause GIF</button>
+      </div>
+      <p id="connect-note" class="hint">Your browser asks you to pick the keyboard each time it’s plugged in, because the keyboard has no serial number for the browser to remember it by. While it stays plugged in, this page reconnects by itself, even after a reload.</p>
+      <div id="home-notice" class="notice" hidden></div>
+    </section>
+
+    <section class="cards" aria-label="Keyboard features">
+      <article class="card feature" id="card-screen">
+        <div class="feature-head">
+          <h2>Screen</h2>
+        </div>
+        <p id="screen-summary">Put your own GIF on the keyboard's 128 × 128 screen. Crop it to fit, then upload it over USB.</p>
+        <div class="card-actions">
+          <a href="#/screen" class="button primary">Upload a GIF</a>
+          <a href="#/screen" id="link-gif-history" class="button" hidden>Switch GIF</a>
+        </div>
+      </article>
+
+      <article class="card feature" id="card-lighting">
+        <div class="feature-head">
+          <h2>Lighting</h2>
+        </div>
+        <dl id="light-summary" class="facts"><dt>Effect</dt><dd class="muted">Connect to see</dd></dl>
+        <a href="#/lighting" class="button primary">Change lighting</a>
+      </article>
+
+      <article class="card feature" id="card-keys">
+        <div class="feature-head">
+          <h2>Keys and macros</h2>
+        </div>
+        <dl id="keys-summary" class="facts"><dt>Keys</dt><dd class="muted">Connect to see</dd></dl>
+        <a href="#/keys" class="button primary">Change keys</a>
+      </article>
+
+      <article class="card feature" id="card-settings">
+        <div class="feature-head">
+          <h2>Keyboard settings</h2>
+        </div>
+        <dl id="settings-summary" class="facts"><dt>Settings</dt><dd class="muted">Connect to see</dd></dl>
+        <a href="#/settings" class="button primary">Change settings</a>
+      </article>
+
+      <article class="card feature" id="card-backup">
+        <div class="feature-head">
+          <h2>Backup</h2>
+        </div>
+        <p>Save a copy of the keyboard's current settings to your computer before changing anything.</p>
+        <button type="button" id="btn-backup" disabled>Save backup</button>
+        <p id="backup-hint" class="hint"></p>
+      </article>
+    </section>
+  </main>
+
+  <!-- ================================================================== screen -->
+  <main id="view-screen" hidden>
+    <div class="details-head">
+      <a href="#/" class="back">← Back to keyboard</a>
+      <h1>Screen</h1>
+      <p class="muted">Put your own GIF or picture on the keyboard's 128 × 128 screen.</p>
+    </div>
+
+    <div class="steps">
+      <section class="card step" id="history-card" aria-labelledby="h-history" hidden>
+        <h2 id="h-history" tabindex="-1">Your GIFs</h2>
+        <p class="hint">Every GIF you send is kept in this browser, so you can switch back to it. They stay on this computer; the keyboard only holds the one it shows. Point at one to play it.</p>
+        <ul id="history-list" class="gif-list"></ul>
+        <p id="history-usage" class="hint"></p>
+        <p id="history-blocked" class="hint" hidden></p>
+        <div id="history-progress" class="upload-progress" hidden>
+          <label for="history-bar" id="history-label">Preparing…</label>
+          <progress id="history-bar" max="1" value="0"></progress>
+        </div>
+        <div id="history-status" role="status"></div>
+      </section>
+
+      <section class="card step" aria-labelledby="h-pick">
+        <h2 id="h-pick"><span class="num" aria-hidden="true">1</span> Choose a GIF</h2>
+        <label id="drop" class="drop">
+          <input type="file" id="file-input" class="visually-hidden" accept="image/gif,image/png,image/jpeg,image/webp">
+          <span class="drop-main"><strong>Drop a GIF here</strong> or <span class="link">choose a file</span></span>
+          <span class="hint">GIF, PNG, JPEG or WebP. Animated GIFs keep their frames and timing.</span>
+        </label>
+        <p id="file-status" class="hint" role="status"></p>
+        <div class="row timing-test-row">
+          <button type="button" id="btn-timing-test" class="ghost">Use a timing test instead</button>
+          <span class="hint">Numbers 1 to 20, to check the keyboard plays at the speed the page says.</span>
+        </div>
+      </section>
+
+      <div id="screen-work" class="steps" hidden>
+        <section class="card step" aria-labelledby="h-crop">
+          <h2 id="h-crop" tabindex="-1"><span class="num" aria-hidden="true">2</span> Crop to the screen</h2>
+          <p id="edit-note" class="notice" hidden></p>
+          <p class="file-line"><strong id="file-name"></strong> <span id="file-meta" class="muted"></span></p>
+          <div class="crop-grid">
+            <div class="crop-editor">
+              <canvas id="crop-canvas" tabindex="0" aria-label="Crop area. Drag the picture to choose what shows on the screen. Arrow keys move it; plus and minus zoom."></canvas>
+              <div class="crop-tools">
+                <label for="zoom">Zoom</label>
+                <input type="range" id="zoom" min="1" max="4" step="0.01" value="1">
+                <button type="button" id="btn-center">Centre</button>
+              </div>
+              <div class="crop-tools" role="group" aria-label="Turn and flip">
+                <button type="button" id="btn-rotate-left" aria-label="Turn left">⟲ Turn left</button>
+                <button type="button" id="btn-rotate-right" aria-label="Turn right">⟳ Turn right</button>
+                <button type="button" id="btn-flip-h" aria-pressed="false">⇋ Mirror</button>
+                <button type="button" id="btn-flip-v" aria-pressed="false">⇵ Flip</button>
+              </div>
+              <fieldset class="segmented">
+                <legend>Size</legend>
+                <label><input type="radio" name="fit" value="fill" checked> Fill the screen</label>
+                <label><input type="radio" name="fit" value="fit"> Show the whole picture</label>
+                <span id="bg-row" class="bg-pick" hidden><label for="background">Background</label> <input type="color" id="background" value="#000000"></span>
+              </fieldset>
+              <p class="hint">Drag to move the picture, and scroll or use the slider to zoom. The bright box is exactly what the 128 × 128 screen shows.</p>
+            </div>
+            <figure class="crop-preview">
+              <div class="preview-bezel"><canvas id="preview-canvas" width="128" height="128" role="img" aria-label="Preview of the keyboard screen"></canvas></div>
+              <figcaption>
+                <span>On the keyboard · 128 × 128 · 16-bit colour</span>
+                <button type="button" id="btn-play" class="ghost">Pause</button>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="card step" aria-labelledby="h-look">
+          <div class="step-head">
+            <h2 id="h-look"><span class="num" aria-hidden="true">3</span> Look</h2>
+            <button type="button" id="btn-reset-look" class="ghost">Reset</button>
+          </div>
+          <div class="sliders">
+            <label for="brightness">Brightness</label>
+            <input type="range" id="brightness" min="20" max="200" step="5" value="100">
+            <output id="brightness-out" for="brightness">100%</output>
+            <label for="contrast">Contrast</label>
+            <input type="range" id="contrast" min="20" max="200" step="5" value="100">
+            <output id="contrast-out" for="contrast">100%</output>
+            <label for="saturation">Colour</label>
+            <input type="range" id="saturation" min="0" max="250" step="5" value="100">
+            <output id="saturation-out" for="saturation">100%</output>
+          </div>
+          <div class="checks-list">
+            <label><input type="checkbox" id="sharp"> <span><strong>Sharp pixels</strong><span class="hint">For pixel art: keeps edges crisp instead of smoothing them when resizing.</span></span></label>
+            <label><input type="checkbox" id="dither"> <span><strong>Smooth gradients</strong><span class="hint">Adds a fine pattern so skies and shadows don't show colour bands on the 16-bit screen.</span></span></label>
+          </div>
+        </section>
+
+        <section class="card step" aria-labelledby="h-frames">
+          <div class="step-head">
+            <h2 id="h-frames"><span class="num" aria-hidden="true">4</span> Frames and timing</h2>
+            <button type="button" id="btn-reset-timing" class="ghost">Reset</button>
+          </div>
+          <dl id="gif-facts" class="facts"></dl>
+          <div id="anim-controls" class="steps">
+            <div class="sliders">
+              <label for="from">Start at frame</label>
+              <input type="range" id="from" min="1" max="2" step="1" value="1">
+              <output id="from-out" for="from">1</output>
+              <label for="to">End at frame</label>
+              <input type="range" id="to" min="1" max="2" step="1" value="2">
+              <output id="to-out" for="to">2</output>
+            </div>
+            <fieldset class="segmented">
+              <legend>Play</legend>
+              <label><input type="radio" name="direction" value="forward" checked> Forwards</label>
+              <label><input type="radio" name="direction" value="reverse"> Backwards</label>
+              <label><input type="radio" name="direction" value="bounce"> Back and forth</label>
+            </fieldset>
+            <fieldset class="choices">
+              <legend>Speed</legend>
+              <label><input type="radio" name="timing" value="gif" checked> <span><strong>Keep the GIF's timing</strong><span class="hint">Every frame keeps its own length, sped up or slowed down below.</span></span></label>
+              <div class="sliders indent" id="speed-row">
+                <label for="speed">Speed</label>
+                <input type="range" id="speed" min="0" max="10" step="1" value="5">
+                <output id="speed-out" for="speed">1×</output>
+              </div>
+              <label><input type="radio" name="timing" value="fixed"> <span><strong>Same time for every frame</strong><span class="hint">Ignores the GIF's timing.</span></span></label>
+              <div class="sliders indent" id="fixed-row">
+                <label for="fixed-ms">Frame time</label>
+                <input type="range" id="fixed-ms" min="20" max="500" step="10" value="100">
+                <output id="fixed-out" for="fixed-ms">100 ms</output>
+              </div>
+            </fieldset>
+            <fieldset id="trim" class="choices" hidden>
+              <legend>That's <span id="trim-count"></span> frames, but the keyboard holds up to 255. Which should it keep?</legend>
+              <label><input type="radio" name="trim" value="spread" checked> <span><strong>Spread across the whole animation</strong><span class="hint">Plays all of it; motion is a little less smooth.</span></span></label>
+              <label><input type="radio" name="trim" value="first"> <span><strong>The first 255 frames</strong><span class="hint">Smooth motion, but the end is cut off.</span></span></label>
+            </fieldset>
+            <fieldset class="choices">
+              <legend>Testing</legend>
+              <label><input type="checkbox" id="stamp"> <span><strong>Number the frames</strong><span class="hint">Prints each frame’s number and how long it should show (for example “7/22” and “0.28 s”) in the top-left corner, to check the keyboard plays every frame at the right speed. Turn it off for normal use.</span></span></label>
+            </fieldset>
+          </div>
+          <p id="timing-note" class="hint"></p>
+        </section>
+
+        <section class="card step" aria-labelledby="h-upload">
+          <h2 id="h-upload"><span class="num" aria-hidden="true">5</span> Upload</h2>
+          <p id="upload-summary"></p>
+          <p id="timing-test-help" class="notice" hidden>After uploading, time how long the keyboard takes to count from 1 to 20 and compare it with <strong>One loop</strong> in step 4.</p>
+          <p class="notice warn">This replaces the picture on the keyboard's screen. The factory animation can't be saved first, so this page can't put it back.</p>
+          <div class="row">
+            <button type="button" id="btn-upload" class="primary big" disabled>Upload to keyboard</button>
+          </div>
+          <p id="upload-blocked" class="hint"></p>
+          <div id="upload-progress" class="upload-progress" hidden>
+            <label for="upload-bar" id="upload-label">Preparing…</label>
+            <progress id="upload-bar" max="1" value="0"></progress>
+          </div>
+          <div id="upload-status" role="status"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================================================================== lighting -->
+  <main id="view-lighting" hidden>
+    <div class="details-head">
+      <a href="#/" class="back">← Back to keyboard</a>
+      <h1>Lighting</h1>
+      <p class="muted">Pick one of the keyboard's built-in effects, set its colour, brightness and speed, then apply it.</p>
+    </div>
+
+    <div class="light-grid">
+      <section class="card light-preview" aria-labelledby="h-light-preview">
+        <div class="step-head">
+          <h2 id="h-light-preview">Preview</h2>
+          <button type="button" id="btn-light-play" class="ghost">Pause</button>
+        </div>
+        <div id="kb-light" class="stage-kb" aria-hidden="true"></div>
+        <p class="hint">A rough idea of the effect. The keyboard draws it in its own way, and effects that react to typing are shown with made-up key presses.</p>
+      </section>
+
+      <div class="steps">
+        <section class="card step" aria-labelledby="h-effect">
+          <h2 id="h-effect"><span class="num" aria-hidden="true">1</span> Effect</h2>
+          <div id="effect-list" class="effect-groups"></div>
+        </section>
+
+        <section class="card step" id="light-colour" aria-labelledby="h-light-colour">
+          <h2 id="h-light-colour"><span class="num" aria-hidden="true">2</span> Colour</h2>
+          <fieldset class="segmented">
+            <legend>Colours</legend>
+            <label><input type="radio" name="light-colours" value="rainbow"> Rainbow</label>
+            <label><input type="radio" name="light-colours" value="one"> One colour</label>
+          </fieldset>
+          <div id="colour-row" class="colour-row">
+            <label for="light-color">Colour</label>
+            <input type="color" id="light-color" value="#ffffff">
+            <div id="light-presets" class="presets" role="group" aria-label="Quick colours"></div>
+          </div>
+          <p id="colour-note" class="hint"></p>
+        </section>
+
+        <section class="card step" id="light-adjust" aria-labelledby="h-light-adjust">
+          <h2 id="h-light-adjust"><span class="num" aria-hidden="true">3</span> Brightness and speed</h2>
+          <div class="sliders">
+            <label for="light-brightness">Brightness</label>
+            <input type="range" id="light-brightness" min="0" max="5" step="1" value="5">
+            <output id="light-brightness-out" for="light-brightness">5 of 5</output>
+          </div>
+          <div class="sliders" id="light-speed-row">
+            <label for="light-speed">Speed</label>
+            <input type="range" id="light-speed" min="0" max="5" step="1" value="3">
+            <output id="light-speed-out" for="light-speed">3 of 5</output>
+          </div>
+          <fieldset class="segmented" id="light-direction-row">
+            <legend>Direction</legend>
+            <label><input type="radio" name="light-direction" value="0"> Normal</label>
+            <label><input type="radio" name="light-direction" value="1"> Reverse</label>
+          </fieldset>
+        </section>
+
+        <section class="card step" aria-labelledby="h-light-apply">
+          <h2 id="h-light-apply"><span class="num" aria-hidden="true">4</span> Apply</h2>
+          <p><strong id="light-choice"></strong> <span id="light-state" class="muted"></span></p>
+          <div class="row">
+            <button type="button" id="btn-apply-light" class="primary big" disabled>Apply to keyboard</button>
+            <button type="button" id="btn-light-undo" class="ghost" hidden>Undo my changes</button>
+            <button type="button" id="btn-light-factory" class="ghost">Use the factory lighting</button>
+          </div>
+          <p id="light-blocked" class="hint"></p>
+          <div id="light-status" role="status"></div>
+          <p class="hint">The keyboard keeps this lighting after you unplug it. You can change it again here at any time, or with the keyboard's own Fn shortcuts.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================================================================== keys and macros -->
+  <main id="view-keys" hidden>
+    <div class="details-head">
+      <a href="#/" class="back">← Back to keyboard</a>
+      <h1>Keys and macros</h1>
+      <p class="muted">Change what a key does, on its own or with Fn held, and make macros that type or press shortcuts for you.</p>
+    </div>
+
+    <div class="light-grid">
+      <section class="card light-preview" aria-labelledby="h-kb-keys">
+        <div class="step-head">
+          <h2 id="h-kb-keys">Pick a key</h2>
+          <fieldset class="segmented">
+            <legend class="visually-hidden">Layer</legend>
+            <label><input type="radio" name="layer" value="normal" checked> On its own</label>
+            <label><input type="radio" name="layer" value="fn"> With Fn held</label>
+          </fieldset>
+        </div>
+        <div id="kb-keys" class="stage-kb kb-pick"></div>
+        <p class="hint">Changed keys are highlighted; a dashed outline means not saved yet.</p>
+      </section>
+
+      <div class="steps">
+        <section class="card step" aria-labelledby="h-key">
+          <h2 id="h-key">Choose a key</h2>
+          <p id="key-hint" class="hint">Click a key on the keyboard picture.</p>
+          <p id="key-locked" class="hint" hidden>Fn can’t be changed here: it’s how you reach the Fn layer.</p>
+          <div id="key-edit" hidden>
+            <fieldset class="choices">
+              <legend>When pressed, it should</legend>
+              <label><input type="radio" name="action" value="default"> <span><strong>Do its normal job</strong></span></label>
+              <label><input type="radio" name="action" value="key"> <span><strong>Act as another key or shortcut</strong></span></label>
+              <div id="act-key" class="act" hidden>
+                <label class="field">Key <select id="act-hid"></select></label>
+                <div id="act-mods" class="mods" role="group" aria-label="Hold with it"></div>
+              </div>
+              <label><input type="radio" name="action" value="media"> <span><strong>Control music, volume or brightness</strong></span></label>
+              <div id="act-media" class="act" hidden>
+                <label class="field">Control <select id="act-media-sel"></select></label>
+              </div>
+              <label><input type="radio" name="action" value="macro"> <span><strong>Run a macro</strong><span id="macro-none" class="hint">Make and save a macro below first.</span></span></label>
+              <div id="act-macro" class="act" hidden>
+                <label class="field">Macro <select id="act-macro-sel"></select></label>
+                <label class="field">Times <input type="number" id="act-loops" min="1" max="9" step="1" value="1"></label>
+                <p class="hint">Running a macro more than once hasn’t been confirmed on an F75 Max yet, so test it after saving.</p>
+              </div>
+            </fieldset>
+            <p id="act-kept" class="hint" hidden></p>
+          </div>
+        </section>
+
+        <section class="card step" aria-labelledby="h-key-changes">
+          <h2 id="h-key-changes">Changed keys</h2>
+          <ul id="remap-list" class="change-list"></ul>
+          <p id="remap-empty" class="muted"></p>
+          <p><span id="keys-state" class="muted"></span></p>
+          <div class="row">
+            <button type="button" id="btn-save-keys" class="primary big" disabled>Save keys</button>
+            <button type="button" id="btn-keys-undo" class="ghost" hidden>Undo my changes</button>
+            <button type="button" id="btn-keys-clear" class="ghost">Set every key back to normal</button>
+          </div>
+          <p id="keys-blocked" class="hint"></p>
+          <div id="keys-status" role="status"></div>
+        </section>
+
+        <section class="card step" aria-labelledby="h-macros">
+          <h2 id="h-macros">Macros</h2>
+          <p class="hint">A macro types text or presses shortcuts for you. Save it, then give it to a key above.</p>
+          <ul id="macro-list" class="change-list"></ul>
+          <p id="macro-empty" class="muted">No macros yet.</p>
+          <button type="button" id="btn-macro-new">New macro</button>
+          <div id="macro-editor" class="macro-editor" hidden>
+            <h3 id="macro-title">Macro</h3>
+            <ol id="step-list" class="step-list"></ol>
+            <div id="step-add" class="row" role="group" aria-label="Add a step">
+              <button type="button" data-add="text">+ Type text</button>
+              <button type="button" data-add="keys">+ Press keys</button>
+              <button type="button" data-add="wait">+ Pause</button>
+            </div>
+            <p id="macro-error" class="hint" role="status"></p>
+            <div class="row">
+              <button type="button" id="btn-macro-keep" class="primary">Keep this macro</button>
+              <button type="button" id="btn-macro-cancel" class="ghost">Cancel</button>
+            </div>
+          </div>
+          <p id="macro-size" class="hint"></p>
+          <p><span id="macros-state" class="muted"></span></p>
+          <div class="row">
+            <button type="button" id="btn-save-macros" class="primary big" disabled>Save macros</button>
+            <button type="button" id="btn-macros-undo" class="ghost" hidden>Undo my changes</button>
+          </div>
+          <p id="macros-blocked" class="hint"></p>
+          <div id="macros-status" role="status"></div>
+          <p class="hint">Text is typed as on a US English keyboard layout.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================================================================== keyboard settings -->
+  <main id="view-settings" hidden>
+    <div class="details-head">
+      <a href="#/" class="back">← Back to keyboard</a>
+      <h1>Keyboard settings</h1>
+      <p class="muted">The screen clock, sleep timer, key response and key locks.</p>
+    </div>
+
+    <div class="steps narrow">
+      <section class="card step" aria-labelledby="h-clock">
+        <h2 id="h-clock">Screen clock</h2>
+        <p>Set the clock on the keyboard’s screen to this computer’s time: <strong id="clock-now"></strong>. The screen then shows the clock instead of your GIF, until you switch it back with the knob.</p>
+        <div class="row">
+          <button type="button" id="btn-clock" class="primary" disabled>Set the clock</button>
+        </div>
+        <p id="clock-blocked" class="hint"></p>
+        <div id="clock-status" role="status"></div>
+      </section>
+
+      <section class="card step" aria-labelledby="h-functions">
+        <h2 id="h-functions">Settings</h2>
+        <fieldset class="segmented">
+          <legend>Sleep after</legend>
+          <label><input type="radio" name="sleep" value="0"> Never</label>
+          <label><input type="radio" name="sleep" value="1"> 1 minute</label>
+          <label><input type="radio" name="sleep" value="2"> 5 minutes</label>
+          <label><input type="radio" name="sleep" value="3"> 30 minutes</label>
+        </fieldset>
+        <p class="hint">How long the keyboard waits before sleeping when it runs on its battery.</p>
+        <div class="sliders">
+          <label for="response">Key response</label>
+          <input type="range" id="response" min="1" max="5" step="1" value="2">
+          <output id="response-out" for="response">2</output>
+        </div>
+        <p class="hint">1 is the fastest. Choose a higher level if a key sometimes types twice.</p>
+        <div class="checks-list">
+          <label><input type="checkbox" id="lock-win"> <span><strong>Lock the Windows key</strong><span class="hint">So it can’t open the Start menu by accident, for example in games.</span></span></label>
+          <label><input type="checkbox" id="lock-alt-tab"> <span><strong>Block Alt+Tab</strong></span></label>
+          <label><input type="checkbox" id="lock-alt-f4"> <span><strong>Block Alt+F4</strong></span></label>
+        </div>
+        <p class="notice warn">The three key locks may do nothing: on at least one F75 Max firmware the keyboard ignores them. After saving, check that they work.</p>
+        <p><span id="settings-state" class="muted"></span></p>
+        <div class="row">
+          <button type="button" id="btn-save-settings" class="primary big" disabled>Save settings</button>
+          <button type="button" id="btn-settings-undo" class="ghost" hidden>Undo my changes</button>
+        </div>
+        <p id="settings-blocked" class="hint"></p>
+        <div id="settings-status" role="status"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm-upload" aria-labelledby="confirm-title">
+    <h1 id="confirm-title">Replace the screen picture?</h1>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="upload" class="primary">Upload</button>
+    </form>
+  </dialog>
+
+  <!-- ================================================================== technical details -->
+  <main id="view-details" hidden>
+    <div class="details-head">
+      <a href="#/" class="back">← Back to keyboard</a>
+      <h1>Technical details</h1>
+      <p class="muted">Safety checks, raw readings and the packet log. Copy the log and paste it to me if something goes wrong.</p>
+    </div>
+
+    <div class="details-grid">
+      <div class="details-col">
+        <section class="card" aria-labelledby="h-verdict">
+          <h2 id="h-verdict">Safety check</h2>
+          <div id="verdict" class="notice">Not connected.</div>
+          <p class="hint">This page only changes the keyboard when you save a change (screen picture, lighting, keys, macros, settings or the clock), and only after these checks pass. Firmware flashing is not part of this tool.</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-reads">
+          <h2 id="h-reads">Read checks</h2>
+          <div id="read-checks"><p class="muted">Nothing read yet.</p></div>
+        </section>
+
+        <section class="card" aria-labelledby="h-identity">
+          <h2 id="h-identity">Device identity</h2>
+          <div class="table-wrap">
+            <table class="checks">
+              <thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">This device</th><th scope="col">Result</th></tr></thead>
+              <tbody id="identity-rows"><tr><td colspan="4" class="muted">No device yet.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-ifaces">
+          <h2 id="h-ifaces">USB interfaces</h2>
+          <div id="iface-list" class="ifaces"><p class="muted">No device yet.</p></div>
+          <div class="row">
+            <button type="button" id="btn-forget" hidden>Forget this keyboard in the browser</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-remaps">
+          <h2 id="h-remaps">Key remaps and macros</h2>
+          <div id="remap-list"><p class="muted">Nothing read yet.</p></div>
+          <div id="macro-list"></div>
+        </section>
+      </div>
+
+      <section class="card log-card" aria-labelledby="h-log">
+        <div class="log-head">
+          <h2 id="h-log">Log</h2>
+          <span id="log-count" class="muted">0 entries</span>
+          <div class="log-tools">
+            <span class="copy">
+              <button type="button" id="btn-copy-log" command="--copy-log" commandfor="log-list">Copy</button>
+              <span class="tip" role="status"></span>
+            </span>
+            <button type="button" id="btn-save-log">Save .txt</button>
+            <button type="button" id="btn-clear-log">Clear</button>
+          </div>
+        </div>
+        <ol id="log-list" class="log" tabindex="0" aria-label="Packet log"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    Unofficial; not affiliated with AULA. Protocol from
+    <a href="https://github.com/codila125/nova75">codila125/nova75</a> (MIT), building on
+    <a href="https://github.com/parsiya/f108-pro">parsiya/f108-pro</a> (MIT), and several F75 Max projects ·
+    <a href="THIRD_PARTY_NOTICES.md">Notices</a> · <a href="#/details">Technical details</a> ·
+    <span id="release"></span>
+  </footer>
+</body>
+</html>
